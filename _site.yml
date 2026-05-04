@@ -1,0 +1,14 @@
+name: "MATH230.website"
+title: "My Website"
+description: |
+  My Website
+output_dir: "docs"
+navbar:
+  right:
+    - text: "Home"
+      href: index.html
+    - text: "Past Dashboards"
+      href: dash.html
+    - text: "Salary Exhibit"       
+      href: salary_file.html      
+output: distill::distill_article

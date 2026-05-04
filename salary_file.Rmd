@@ -1,0 +1,352 @@
+---
+title: "Tech Salaries in The World"
+description: |
+  A data visualization exhibit exploring what drives salaries 
+  in the global tech job market and if location really makes the difference.
+output: distill::distill_article
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+```
+
+```{r}
+#Libraries
+library(ggplot2)
+library(dplyr)
+library(readr)
+library(scales)
+library(kableExtra)
+
+data <- read_csv("job_salary_prediction_dataset.csv")
+```
+
+```{r}
+unique(data$education_level)
+```
+
+
+```{r}
+#Data Cleaning
+cleaned_data <- unique(data)
+cleaned_data <- na.omit(cleaned_data)
+cleaned_data <- cleaned_data[cleaned_data$experience_years >= 0 & cleaned_data$salary > 0, ]
+cleaned_data$education_level <- factor(cleaned_data$education_level,
+                                       levels = c("High School", "Bachelor's", "Master's", "PhD"))
+cleaned_data$industry <- as.factor(cleaned_data$industry)
+```
+
+
+## Welcome to the Exhibit
+
+In the global tech industry, salary is rarely a simple number, 
+it is the product of dozens of intersecting forces. This exhibit
+draws on a dataset of 250,000 synthetic but realistically modeled tech job 
+records spanning ten countries and twelve distinct roles. Each record captures 
+ten variables: (job title, years of
+experience, education level, number of technical skills, industry sector, 
+company size, geographic location, remote work status, number of certifications,
+and annual salary in USD). The dataset spans locations including the 
+United States, United Kingdom, Canada, Germany, India, Australia, Singapore, 
+Sweden, the Netherlands, and a dedicated "Remote" category for fully
+remote workers. Job titles range from entry-adjacent roles like Data Analyst and
+Business Analyst to high-demand specializations like AI Engineer 
+and Machine Learning Engineer.
+
+The central question driving this exhibit is simple: does location really make 
+the difference? It is tempting to assume that a skilled engineer is worth 
+the same anywhere in the world, but labor markets do not work that way. 
+Geography shapes not just cost of living but employer density and industry 
+specifics. At the same time, the rise of remote work has introduced a new 
+variable that threatens this question of salary from geography entirely. 
+This exhibit moves through the data like a guided tour, beginning with the 
+broadest geographic patterns and gradually zooming into specific roles, work 
+arrangements, and education levels. By the end, a clearer picture emerges: 
+location matters enormously, but it is only one piece of a much larger puzzle.
+
+---
+
+# Setting the Stage: Where Does the Money Live?
+
+*We begin with the most visible dividing line in the global
+tech job market: Geography.*
+
+## Location vs. Average Salary
+
+```{r}
+avg_by_location <- aggregate(salary ~ location, data = data, FUN = mean)
+
+ggplot(avg_by_location, aes(x = reorder(location, salary), y = salary)) +
+  geom_col(fill = "lightblue", color = "blue") +
+  scale_y_continuous(labels = label_number(scale = 1e-3, suffix = "K"),
+                     expand = expansion(mult = c(0, 0.12))) +
+  coord_flip() +
+  labs(title = "Average Salary by Location", x = NULL, y = "Average Salary")
+```
+
+*The gap between the highest and lowest paying locations spans tens of 
+thousands of dollars. The United States sits at the top of the ranking, 
+while India anchors the bottom. Notice, too, where "Remote" lands, it is not 
+at the top. *
+
+---
+
+# The Role You Play: Does Your Title Shape Your Ceiling?
+
+*Geography explains part of the story, but even within the same city, 
+a Data Analyst and an AI Engineer live in very different salary realities. 
+Before we can fairly judge what location does to earnings, we need to 
+understand what role does first.*
+
+## Job Title vs. Salary
+
+```{r}
+med_by_title <- aggregate(salary ~ job_title, data = data, FUN = median)
+
+ggplot(data, aes(x = reorder(job_title, salary, FUN = median), y = salary)) +
+  geom_boxplot(fill = "lightblue", color = "blue", outlier.alpha = 0.05) +
+  scale_y_continuous(labels = label_number(scale = 1e-3, suffix = "K")) +
+  coord_flip() +
+  labs(title = "Salary by Job Title", x = NULL, y = "Salary")
+```
+
+*The spread within each box is just as telling as the order of the boxes 
+themselves. Roles like AI Engineer and Machine Learning Engineer not only have 
+higher medians, their salary floors are higher too, meaning even the lower 
+earners in these roles outpace the medians in analyst-track
+positions.*
+
+---
+
+# The Intersection: When Title Meets Location
+
+*We have seen what location does by itself, same with title. Now comes the
+more interesting question: what happens when we put them together?*
+
+## Salary Heatmap: Job Title × Location
+
+```{r}
+avg_title_loc <- aggregate(salary ~ job_title + location, data = data, FUN = mean)
+
+ggplot(avg_title_loc, aes(x = reorder(location, salary, FUN = mean),
+                           y = reorder(job_title, salary, FUN = mean),
+                           fill = salary)) +
+  geom_tile(color = "white", linewidth = 0.6) +
+  scale_fill_gradient(low = "lightblue", high = "blue",
+                      labels = label_number(scale = 1e-3, suffix = "K")) +
+  labs(
+    title    = "Average Salary by Job Title and Location",
+    subtitle = "Darker blue = higher average salary",
+    x        = "Location (left = lowest avg, right = highest avg)",
+    y        = NULL,
+    fill     = "Avg Salary"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+    axis.text.x  = element_text(angle = 45, hjust = 1),
+    panel.grid   = element_blank()
+  )
+```
+
+*Read the heatmap from corner to corner: the darkest cells cluster in the 
+upper right (top titles, top locations), and the lightest in the lower left. 
+The gradient across each row tells you how much a role's pay changes by country;
+a row with little color variation means that role earns similarly everywhere, 
+while a sharp transitioning row means geography has a larger effect.*
+
+---
+
+# The Remote Question?
+
+*If location creates salary inequality, remote work seems like an obvious 
+equalizer. But does the data support that intuition? The next piece examines the remote work premium.*
+
+
+## Remote Work's Influence on Salary by Location
+
+```{r}
+avg_remote <- aggregate(salary ~ location + remote_work, data = data, FUN = mean)
+
+loc_order <- aggregate(salary ~ location, data = data, FUN = mean)
+avg_remote$location <- factor(avg_remote$location,
+                               levels = loc_order$location[order(loc_order$salary)])
+
+ggplot(avg_remote, aes(x = location, y = salary, fill = remote_work)) +
+  geom_col(position = "dodge", color = "blue") +
+  scale_fill_manual(
+    values = c("Yes" = "blue", "Hybrid" = "steelblue", "No" = "lightblue"),
+    labels = c("Yes" = "Fully Remote", "Hybrid" = "Hybrid", "No" = "On-Site")
+  ) +
+  coord_flip() +
+  scale_y_continuous(
+    labels = label_number(scale = 1e-3, suffix = "K"),
+    expand = expansion(mult = c(0, 0.12))
+  ) +
+  labs(
+    title    = "Remote Work's Influence on Salary by Location",
+    subtitle = "Does working remotely close the location salary gap?",
+    x        = NULL,
+    y        = "Average Salary",
+    fill     = "Work Mode"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+*What the table captured in numbers, this chart captures visually: the three 
+bars for each country maintain nearly the same relative distances from each 
+other across all locations. A fully remote worker in India still earns far less
+than an on-site worker in the United States.*
+
+---
+
+# Does Education Move the Needle?
+
+*We have interrogated location and work arrangement. Now we are 
+focusing on education. Does earning a Master's degree or PhD translate into
+meaningfully higher pay across all roles?*
+
+## Salary by Job Title × Education Level
+
+```{r}
+edu_agg <- aggregate(salary ~ job_title + education_level, data = data, FUN = mean)
+
+edu_agg$avg_salary_k <- round(edu_agg$salary / 1000, 1)
+edu_agg$salary       <- NULL
+
+edu_wide <- reshape(edu_agg,
+                    idvar     = "job_title",
+                    timevar   = "education_level",
+                    direction = "wide")
+
+colnames(edu_wide) <- gsub("avg_salary_k\\.", "", colnames(edu_wide))
+colnames(edu_wide)[colnames(edu_wide) == "job_title"] <- "Job Title"
+
+edu_wide <- edu_wide[ , c("Job Title", "High School", "Diploma", "Bachelor", "Master", "PhD")]
+
+kable(edu_wide,
+      row.names = FALSE,
+      caption   = "Average salary ($K) by job title and education level.",
+      align     = c("l", rep("r", 5))) |>
+  kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+```
+
+*Read each row from left to right and you will see a consistent upward staircase.
+The ranking of roles by pay is also perfectly preserved across every education 
+level, meaning a PhD does not change which role pays most.*
+
+---
+
+# How Much Does Location Actually Matter Per Role?
+
+*We know the overall location rankings. But do all roles feel location's pull 
+equally? This piece quantifies the salary spread for each title. This is meant 
+to reveal which jobs are most and least sensitive to geography.*
+
+## Location Salary Spread by Job Title
+
+```{r}
+loc_avg        <- aggregate(salary ~ job_title + location, data = data, FUN = mean)
+max_by_title   <- aggregate(salary ~ job_title, data = loc_avg, FUN = max)
+min_by_title   <- aggregate(salary ~ job_title, data = loc_avg, FUN = min)
+names(max_by_title)[2] <- "max_salary"
+names(min_by_title)[2] <- "min_salary"
+
+range_data              <- merge(max_by_title, min_by_title, by = "job_title")
+range_data$salary_range <- range_data$max_salary - range_data$min_salary
+
+ggplot(range_data, aes(x = reorder(job_title, salary_range), y = salary_range)) +
+  geom_col(fill = "lightblue", color = "blue") +
+  geom_text(
+    aes(label = paste0("+$", round(salary_range / 1000, 1), "K")),
+    hjust = -0.1, color = "blue", size = 3.5
+  ) +
+  scale_y_continuous(
+    labels = label_number(scale = 1e-3, suffix = "K"),
+    expand = expansion(mult = c(0, 0.18))
+  ) +
+  coord_flip() +
+  labs(
+    title    = "Location Salary Spread by Job Title",
+    subtitle = "Best - Worst Paying Location Each Role",
+    x        = NULL,
+    y        = "Salary Range (Best Location – Worst Location)"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+*Every role on this chart carries a spread of over $100K between its best 
+and worst paying location. What varies enormously is simply whether you happen 
+to practice your craft in the right country. For any tech professional weighing 
+a move abroad or a remote opportunity with an overseas employer, these
+bars represent the upper bound of what geography could theoretically 
+be worth to them.*
+
+---
+
+# Is It Better to Be the Best in a Bad Market?
+
+*We close with the question that puts it all together. Given what we know about 
+how much both role and location shape salary, which matters more when
+they are put in direct opposition. Being in the highest-demand role in the 
+lowest-paying country, or being in the lowest-demand role in the 
+highest-paying country?*
+
+## Best Role in the Worst Location vs. Worst Role in the Best Location
+
+```{r}
+avg_loc_overall  <- aggregate(salary ~ location, data = data, FUN = mean)
+worst_loc        <- avg_loc_overall$location[which.min(avg_loc_overall$salary)]
+best_loc         <- avg_loc_overall$location[which.max(avg_loc_overall$salary)]
+
+avg_title_overall <- aggregate(salary ~ job_title, data = data, FUN = mean)
+highest_title     <- avg_title_overall$job_title[which.max(avg_title_overall$salary)]
+lowest_title      <- avg_title_overall$job_title[which.min(avg_title_overall$salary)]
+
+s1 <- data[data$job_title == highest_title & data$location == worst_loc, ]
+s2 <- data[data$job_title == lowest_title  & data$location == best_loc,  ]
+
+comparison <- data.frame(
+  scenario = c(
+    paste0(highest_title, "\n(", worst_loc, " — Lowest Avg Location)"),
+    paste0(lowest_title,  "\n(", best_loc,  " — Highest Avg Location)")
+  ),
+  avg_salary = c(mean(s1$salary), mean(s2$salary))
+)
+
+ggplot(comparison, aes(x = scenario, y = avg_salary)) +
+  geom_col(fill = "lightblue", color = "blue", width = 0.5) +
+  geom_text(
+    aes(label = paste0("$", round(avg_salary / 1000, 1), "K")),
+    vjust = -0.6, color = "blue", fontface = "bold", size = 5.5
+  ) +
+  scale_y_continuous(
+    labels = label_number(scale = 1e-3, suffix = "K"),
+    expand = expansion(mult = c(0, 0.2))
+  ) +
+  labs(
+    title    = "Top Role/Worst Loc. vs. Worst Role/Best Loc.",
+    subtitle = paste0(highest_title, " in ", worst_loc,
+                      "  vs.  ", lowest_title, " in ", best_loc),
+    x        = NULL,
+    y        = "Average Salary"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(axis.text.x = element_text(size = 10, face = "bold"))
+```
+
+*Being in the higher role in the wrong country still beats being in
+the lower role in the right country. This is the exhibit's central finding 
+in a single chart. Location matters enormously, but when a worker maximizes 
+their role fit and specialization, they can partially compensate for geographic 
+disadvantage.*
+
+---
+
+### Beamer Presentation Screenshot:
+
+![](beamer.png)
+
+
+*Dataset: 250,000 synthetic tech job records across 10 countries and 12 roles.
+All salary figures are in USD. Visualizations produced in R using 
+ggplot2 and kableExtra.*

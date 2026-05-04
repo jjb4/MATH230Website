@@ -1,0 +1,137 @@
+---
+title: "Past Dashboards"
+description: |
+  This page has been created for previous dashboards I have made in class.
+author:
+  - name: Jack Beneigh 
+date: "`r Sys.Date()`"
+output: distill::distill_article
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+```
+
+
+### Plot from ggplot extension Project:
+
+```{r}
+# Libraries
+library(ggplot2)
+library(ggrepel)
+library(gapminder)
+data(gapminder)
+library(ggdensity)
+```
+
+#### Data Description: 
+Excerpt of the Gapminder data on life expectancy, GDP per capita, and population by country.
+
+```{r}
+ggplot(gapminder, aes(x = gdpPercap, y = lifeExp)) +
+  geom_hdr(probs = c(.5,.75,.95)) + 
+  labs(
+    title = "HDR Plot of GDP per Capita vs Life Expectancy",
+    x = "GDP per Capita",
+    y = "Life Expectancy"
+  )
+```
+
+#### What it shows:
+This shows the marginal density along the x and y-axes and presents a clear image of the most probable values for each variable.
+
+### Three Generative Artworks 
+
+#### Title: 
+Bucknell Themed Art
+
+```{r}
+# Libraries
+library(aRtsy)
+```
+
+```{r}
+set.seed(7)
+artwork1 <- canvas_circlemap(
+  colors = c("#E87722", "#003865", "#FFFFFF", "#B85A10")
+)
+artwork1
+```
+
+#### What it shows:
+This artwork was created using canvas_circlemap() from the static collection of the aRtsy package. The colors were customized to reflect Bucknell University's official orange (#E87722) and navy blue (#003865), with an ivory white added for contrast. 
+
+#### Title:
+
+Electricity
+
+```{r}
+set.seed(42)
+artwork2 <- canvas_flow(
+  colors = colorPalette("neon2"),
+  background = "#0d0d0d",
+  lines = 1500,
+  lwd = 0.4,
+  iterations = 100,
+  stepmax = 0.01
+)
+artwork2
+```
+
+#### What it shows:
+This artwork was created using canvas_flow() from the iterative collection of the aRtsy package. This generates flow fields where each line's path depends on the previous state of the system. The neon2 color palette was selected against a dark background, and the number of lines was increased to 1500 with a finer line width with more iterations making it look like electrical currents. It is honestly a lot better than what I would be able to do in real life.
+
+#### Title: Military Camo
+
+```{r}
+set.seed(99)
+artwork3 <- canvas_forest(
+  colors = colorPalette("jungle"),
+  n = 2000,
+  resolution = 800
+)
+artwork3
+```
+
+#### What it shows:
+This artwork was created using canvas_forest() from the supervised collection of the aRtsy package, which generates random data points on a canvas and uses a random forest machine learning algorithm to predict the color of each pixel. The jungle palette was chosen to look like a lush forest, and both n and resolution were increased beyond the defaults to produce a more detailed final piece. It reminds me a lot of camo on military clothing.
+
+### Interactive Dashboard Chart
+
+![Interactive Dashboard Plot](dashboard_image.png)
+
+#### What it shows:
+This dashboard demonstrates how sample size affects statistical significance by testing a wholesaler's diamond price claim against an appraiser's higher observed mean. As you increase the sample size, the distribution narrows and the p-value shrinks, proving that larger samples provide more power to detect differences and reject the null hypothesis.  
+
+
+### Two Plots from Class
+
+
+```{r}
+# Libraries
+library(ggplot2)
+data("diamonds")
+library(palmerpenguins)
+library("datasets")
+data(penguins)
+
+```
+
+```{r}
+ggplot(data = diamonds, aes(x = cut)) +
+  geom_bar(fill = "blue", color= "white") + 
+  labs(x = "Quality of Cut", y = "Count",
+       title="Distribution of Diamond Cut Quality")
+```
+
+The first Graph is a bar chart showing the distribution of the difference between quality of diamond cuts based on frequency.
+
+```{r}
+ggplot(penguins, aes(x = bill_length_mm, y = flipper_length_mm)) + geom_point(aes(color = island, shape = species)) + geom_smooth(method = "loess") + 
+  labs(title = "Scatterplot of Flipper Length vs Bill Length by Species and Island", 
+       x = "Bill Length (mm)", 
+       y = "Flipper Length (mm)")
+
+```
+
+The second graph uses packages like geom_point and geom_smooth to create additional features to the graph like a non-parametric regression curve to fit a curve through data points. This is one of my favorite graphs we created in class.
